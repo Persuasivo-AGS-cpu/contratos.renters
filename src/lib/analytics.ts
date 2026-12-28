@@ -29,8 +29,14 @@ export function trackBeginCheckout(state: string, plan: string) {
   window.fbq?.('track', 'InitiateCheckout', { currency: 'MXN', value: 499 });
 }
 
-export function trackPurchase(folio: string) {
+// La medición se carga después de limpiar la URL de /success: si aún no está lista se espera un
+// momento, para no perder la conversión. Con bloqueador nunca llega y se deja de intentar.
+export function trackPurchase(folio: string, waitMs = 8000) {
   if (typeof window === 'undefined') return;
+  if (!window.gtag && !window.fbq && waitMs > 0) {
+    setTimeout(() => trackPurchase(folio, waitMs - 250), 250);
+    return;
+  }
   window.gtag?.('event', 'purchase', {
     transaction_id: folio, currency: 'MXN', value: 499,
   });

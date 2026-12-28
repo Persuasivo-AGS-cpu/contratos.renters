@@ -1,6 +1,4 @@
-"use client";
-
-import { useContractStore } from "@/store/useContractStore";
+import type { TemplateProps } from "./types";
 import { inventoryLabel } from '@/lib/inventory';
 import { formatDateEs } from '@/utils/dates';
 import { formatCurrencyText } from "@/utils/numberToWords";
@@ -9,9 +7,7 @@ import { ordinalClause } from "./clauseOrdinal";
 
 // `preview` recorta el documento tras la cláusula CUARTA: el resto de cláusulas
 // no debe existir en el DOM del navegador hasta que el contrato esté pagado.
-export function QueretaroTemplate({ preview = false }: { preview?: boolean }) {
-  const { contract } = useContractStore();
-  const c = contract;
+export function QueretaroTemplate({ contract: c, preview = false }: TemplateProps) {
 
   const rentText = formatCurrencyText(c.terms.monthly_rent);
   const depositText = formatCurrencyText(c.terms.deposit_amount);

@@ -44,14 +44,14 @@ export function HeroSection() {
         {/* Columna izquierda: copy + selector */}
         <div className="flex flex-col items-start text-left">
           {/* Badge */}
-          <div className="inline-flex items-center gap-2 px-3 py-1.5 rounded-full border border-[#3563E9]/20 bg-[#EEF2FF] text-xs font-bold text-[#3563E9] uppercase tracking-wide mb-6">
+          <div className="inline-flex items-center gap-2 px-3 py-1.5 rounded-full border border-brand-primary/20 bg-[#EEF2FF] text-xs font-bold text-brand-primary uppercase tracking-wide mb-6">
             <ShieldCheck className="w-4 h-4" /> Contratos por estado
           </div>
 
           {/* Headlines */}
           <h1 className="text-5xl md:text-7xl font-display font-extrabold text-slate-900 tracking-tight leading-[1.05] mb-6 max-w-4xl">
             Contratos de arrendamiento <br className="hidden md:block" />
-            <span className="text-[#3563E9]">por estado</span> <br className="hidden md:block" />
+            <span className="text-brand-primary">por estado</span> <br className="hidden md:block" />
             en minutos
           </h1>
 
@@ -86,7 +86,7 @@ export function HeroSection() {
                         }}
                         className={`w-full text-left px-3 py-2.5 rounded-lg transition-colors ${
                           selectedState === s.id
-                            ? "bg-[#3563E9] text-white font-medium"
+                            ? "bg-brand-primary text-white font-medium"
                             : "text-slate-700 hover:bg-slate-50"
                         }`}
                       >
@@ -100,7 +100,7 @@ export function HeroSection() {
 
             <Link
               href={ctaHref}
-              className="flex items-center justify-center gap-2 px-8 py-4 bg-[#3563E9] text-white text-lg font-semibold rounded-full hover:bg-[#2951CB] transition-all whitespace-nowrap"
+              className="flex items-center justify-center gap-2 px-8 py-4 bg-brand-primary text-white text-lg font-semibold rounded-full hover:bg-brand-primary-hover transition-all whitespace-nowrap"
             >
               Generar Contrato <ArrowRight className="w-5 h-5" />
             </Link>

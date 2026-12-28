@@ -10,7 +10,7 @@ export const dynamic = 'force-dynamic';
 
 interface PageProps {
   params: Promise<{ id: string }>;
-  searchParams: Promise<{ saved?: string }>;
+  searchParams: Promise<{ saved?: string; error?: string }>;
 }
 
 function Field({
@@ -58,7 +58,7 @@ function Section({ icon, title, children }: { icon: React.ReactNode; title: stri
 
 export default async function EditContratoPage({ params, searchParams }: PageProps) {
   const { id } = await params;
-  const { saved } = await searchParams;
+  const { saved, error: saveError } = await searchParams;
 
   const { data: row, error } = await supabaseAdmin
     .from('contratos')
@@ -111,6 +111,12 @@ export default async function EditContratoPage({ params, searchParams }: PagePro
         <div className="mb-6 flex items-center gap-2 px-4 py-3 bg-emerald-50 border border-emerald-200 rounded-xl text-[13px] text-emerald-800 font-medium">
           <Check className="w-4 h-4 shrink-0" />
           Cambios guardados. La próxima descarga del PDF ya incluye la corrección.
+        </div>
+      )}
+
+      {saveError && (
+        <div role="alert" className="mb-6 px-4 py-3 bg-red-50 border border-red-200 rounded-xl text-[13px] text-red-800 font-medium">
+          No se guardó ningún cambio. {saveError}
         </div>
       )}
 

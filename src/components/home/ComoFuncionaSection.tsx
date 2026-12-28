@@ -42,7 +42,7 @@ export function ComoFuncionaSection() {
     <section id="como" className="w-full bg-surface-subtle px-6 py-24">
       <div className="mx-auto max-w-6xl">
         <div className="mb-14 text-center">
-          <div className="mb-4 inline-block text-xs font-bold uppercase tracking-[0.2em] text-[#3563E9]">Cómo funciona</div>
+          <div className="mb-4 inline-block text-xs font-bold uppercase tracking-[0.2em] text-brand-primary">Cómo funciona</div>
           <h2 className="mb-4 font-display text-3xl font-black tracking-tight text-text-main md:text-5xl">
             Cuatro pasos, sin tecnicismos
           </h2>
@@ -62,13 +62,13 @@ export function ComoFuncionaSection() {
                     aria-current={i === activo ? "step" : undefined}
                     className={`flex w-full gap-5 rounded-2xl border p-6 text-left transition-all ${
                       i === activo
-                        ? "border-[#3563E9]/40 bg-white shadow-xl shadow-blue-900/5"
+                        ? "border-brand-primary/40 bg-white shadow-xl shadow-blue-900/5"
                         : "border-transparent hover:bg-white/70"
                     }`}
                   >
                     <span
                       className={`flex size-10 flex-none items-center justify-center rounded-full text-sm font-bold ${
-                        i === activo ? "bg-[#3563E9] text-white" : "bg-[#EEF2FF] text-[#3563E9]"
+                        i === activo ? "bg-brand-primary text-white" : "bg-[#EEF2FF] text-brand-primary"
                       }`}
                     >
                       {i + 1}
@@ -83,7 +83,7 @@ export function ComoFuncionaSection() {
             </ol>
             <Link
               href="/contrato"
-              className="mt-8 inline-flex items-center gap-2 rounded-full bg-[#3563E9] px-8 py-4 text-base font-semibold text-white transition-colors hover:bg-[#2951CB]"
+              className="mt-8 inline-flex items-center gap-2 rounded-full bg-brand-primary px-8 py-4 text-base font-semibold text-white transition-colors hover:bg-brand-primary-hover"
             >
               Generar contrato <ArrowRight className="size-5" />
             </Link>

@@ -90,14 +90,14 @@
 
 .active {
   background-color: #eef2ff;
-  color: #3563e9;
+  color: #2563EB;
 }
 
 .link:focus-visible,
 .btn:focus-visible,
 .burger:focus-visible,
 .logo:focus-visible {
-  outline: 2px solid #3563e9;
+  outline: 2px solid #2563EB;
   outline-offset: 2px;
 }
 
@@ -132,11 +132,11 @@
 .btnPrimary {
   border: 2px solid transparent;
   color: #ffffff;
-  background-color: #3563e9;
+  background-color: #2563EB;
 }
 
 .btnPrimary:hover {
-  background-color: #2951cb;
+  background-color: #1D4ED8;
 }
 
 .burger {
@@ -169,7 +169,7 @@
   z-index: 1100;
   padding: 0.5rem 1rem;
   border-radius: 8px;
-  background: #3563e9;
+  background: #2563EB;
   color: #ffffff;
   font-weight: 600;
   text-decoration: none;

@@ -103,7 +103,7 @@ function FunnelTable({
                   <td className="px-4 py-3">
                     <div className="w-full h-2 bg-gray-100 rounded-full overflow-hidden">
                       <div
-                        className={`h-full rounded-full ${bigDrop ? "bg-red-500" : "bg-[#4F46E5]"}`}
+                        className={`h-full rounded-full ${bigDrop ? "bg-red-500" : "bg-brand-primary"}`}
                         style={{ width: `${Math.max(r.pctOfTop, 2)}%` }}
                       />
                     </div>

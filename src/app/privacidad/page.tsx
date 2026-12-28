@@ -20,14 +20,14 @@ export default function PrivacidadPage() {
             opacity: 0.06
           }}
         />
-        <div className="absolute top-0 right-1/4 w-96 h-96 bg-[#3563E9] rounded-full blur-[120px] opacity-10 pointer-events-none" />
+        <div className="absolute top-0 right-1/4 w-96 h-96 bg-brand-primary rounded-full blur-[120px] opacity-10 pointer-events-none" />
       </div>
 
       <div className="flex-1 w-full max-w-4xl mx-auto px-6 py-20 relative z-10">
         
         {/* Header content */}
         <div className="mb-10 text-center md:text-left">
-           <div className="inline-flex items-center gap-2 px-3 py-1.5 rounded-full border border-[#3563E9]/20 bg-[#EEF2FF] text-xs font-bold text-[#3563E9] uppercase tracking-wide mb-6">
+           <div className="inline-flex items-center gap-2 px-3 py-1.5 rounded-full border border-brand-primary/20 bg-[#EEF2FF] text-xs font-bold text-brand-primary uppercase tracking-wide mb-6">
              <ShieldCheck className="w-4 h-4" /> Legal y Transparencia
            </div>
            <h1 className="text-4xl md:text-5xl font-display font-extrabold text-slate-900 mb-4">Aviso de Privacidad</h1>

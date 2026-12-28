@@ -1,8 +1,11 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { isOriginAllowed } from '@/lib/origin';
+import { isAdminAuthorized } from '@/lib/adminAuth';
+import { checkRateLimit, getClientIp } from '@/lib/rateLimit';
 
-const ADMIN_USER = process.env.ADMIN_USER;
-const ADMIN_PASS = process.env.ADMIN_PASSWORD;
+// Intentos fallidos de contraseña del panel por IP.
+const ADMIN_MAX_FAILURES = 10;
+const ADMIN_WINDOW_MS = 10 * 60 * 1000;
 
 // Test A/B — Generador de Contrato: variante A (/contrato, actual) vs.
 // variante B (/contrato-b, flujo tipo scroll). Asignación 50/50 persistida
@@ -54,16 +57,6 @@ const ALLOWED_ORIGINS = [
   'https://contratos.renters.mx',
 ].filter((v): v is string => Boolean(v));
 
-function isAuthenticated(req: NextRequest): boolean {
-  const authHeader = req.headers.get('authorization');
-  if (!authHeader?.startsWith('Basic ')) return false;
-
-  if (!ADMIN_USER || !ADMIN_PASS) return false;
-  const base64 = authHeader.slice(6);
-  const [user, pass] = Buffer.from(base64, 'base64').toString().split(':');
-  return user === ADMIN_USER && pass === ADMIN_PASS;
-}
-
 // Stripe llama /api/webhook server-to-server (sin Origin de browser);
 // la firma de Stripe ya lo autentica, así que no se valida Origin aquí.
 function isAllowed(req: NextRequest): boolean {
@@ -90,7 +83,12 @@ export function proxy(req: NextRequest) {
 
   // Proteger /admin con Basic Auth
   if (pathname.startsWith('/admin') && !isAdminIcon) {
-    if (!isAuthenticated(req)) {
+    const authHeader = req.headers.get('authorization');
+    if (!isAdminAuthorized(authHeader)) {
+      // La primera visita llega sin cabecera (el navegador aún no pide la clave): no cuenta.
+      if (authHeader && !checkRateLimit('admin-auth', getClientIp(req), ADMIN_MAX_FAILURES, ADMIN_WINDOW_MS)) {
+        return new NextResponse('Demasiados intentos. Espera unos minutos.', { status: 429 });
+      }
       return new NextResponse('Acceso denegado', {
         status: 401,
         headers: {
@@ -100,14 +98,9 @@ export function proxy(req: NextRequest) {
     }
   }
 
-  // Bloquear /sandbox en producción
-  if (pathname.startsWith('/sandbox') && process.env.NODE_ENV === 'production') {
-    return NextResponse.redirect(new URL('/', req.url));
-  }
-
   return NextResponse.next();
 }
 
 export const config = {
-  matcher: ['/admin/:path*', '/sandbox', '/api/:path*', '/contrato'],
+  matcher: ['/admin/:path*', '/api/:path*', '/contrato'],
 };

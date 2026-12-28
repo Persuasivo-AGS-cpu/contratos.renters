@@ -1,5 +1,6 @@
 import type { Metadata } from "next";
 import { Inter, JetBrains_Mono } from "next/font/google";
+import { Suspense } from "react";
 import "./globals.css";
 import { Navbar } from "@/components/layout/Navbar";
 import { Analytics } from "@/components/layout/Analytics";
@@ -52,7 +53,10 @@ export default function RootLayout({
         <Navbar />
         {children}
         <AttributionCapture />
-        <Analytics />
+        {/* useSearchParams: sin Suspense obligaría a renderizar todo el sitio en el navegador */}
+        <Suspense>
+          <Analytics />
+        </Suspense>
       </body>
     </html>
   );

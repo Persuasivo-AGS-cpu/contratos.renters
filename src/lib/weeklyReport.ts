@@ -123,7 +123,7 @@ export async function buildAndSendWeeklyReport() {
     </table>
 
     <p style="margin-top:24px;padding:14px 16px;background:#f1f5f9;border-radius:10px;font-size:13px;color:#334155;">${nota}</p>
-    <p style="margin-top:16px;font-size:12px;color:#94a3b8;">Panel en vivo: <a href="https://contratos.renters.mx/admin/funnel" style="color:#4d6bfe;">contratos.renters.mx/admin/funnel</a></p>
+    <p style="margin-top:16px;font-size:12px;color:#94a3b8;">Panel en vivo: <a href="https://contratos.renters.mx/admin/funnel" style="color:#2563EB;">contratos.renters.mx/admin/funnel</a></p>
   </div>`;
 
   await sendReportEmail(`📊 Reporte semanal Renters — ${fmtMXN(ingresos)} en ventas`, html);

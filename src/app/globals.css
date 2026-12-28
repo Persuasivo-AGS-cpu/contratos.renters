@@ -1,7 +1,8 @@
 @import "tailwindcss";
 
 :root {
-  --brand-primary: 224 80% 56%;
+  --brand-primary: 221.2 83.2% 53.3%; /* #2563EB */
+  --brand-primary-hover: 224.3 76.3% 48%; /* #1D4ED8 */
   --brand-accent: 142 71% 45%;
   --surface-clean: 0 0% 100%;
   --surface-subtle: 210 40% 98%;
@@ -12,6 +13,7 @@
 
 @theme {
   --color-brand-primary: hsl(var(--brand-primary));
+  --color-brand-primary-hover: hsl(var(--brand-primary-hover));
   --color-brand-accent: hsl(var(--brand-accent));
   --color-surface-clean: hsl(var(--surface-clean));
   --color-surface-subtle: hsl(var(--surface-subtle));
@@ -48,6 +50,23 @@ html {
   }
   @page {
     margin: 20mm;
+  }
+  /* Las plantillas ya usaban esta clase, pero nadie la definía: el inventario empezaba a media hoja. */
+  .page-break-before {
+    break-before: page;
+  }
+  /* Que ni las firmas ni un encabezado queden partidos o solos al final de una hoja. */
+  #print-area .grid,
+  #print-area tr {
+    break-inside: avoid;
+  }
+  #print-area h2,
+  #print-area h3 {
+    break-after: avoid;
+  }
+  #print-area p {
+    orphans: 3;
+    widows: 3;
   }
 }
 

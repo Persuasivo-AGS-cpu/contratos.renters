@@ -15,6 +15,10 @@ export function checkRateLimit(
   }
 
   const now = Date.now();
+  // Sin esta limpieza el mapa guardaba cada IP hasta reiniciar la instancia.
+  if (ipMap.size > 5000) {
+    for (const [key, value] of ipMap) if (now > value.resetAt) ipMap.delete(key);
+  }
   const entry = ipMap.get(ip);
 
   if (!entry || now > entry.resetAt) {
