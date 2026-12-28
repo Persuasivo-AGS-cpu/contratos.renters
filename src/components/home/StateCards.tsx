@@ -1,4 +1,5 @@
 import Link from "next/link";
+import Image from "next/image";
 import { ArrowRight, MapPin, Clock } from "lucide-react";
 import { Reveal } from "@/components/shared/Reveal";
 import { STATES } from "@/lib/states";
@@ -35,12 +36,10 @@ export function StateCards() {
             <Reveal key={state.id} delay={i * 0.08} className="w-full sm:w-[calc(50%-0.75rem)] lg:w-[calc(33.333%-1rem)]">
               <Link
                 href={`/contrato?estado=${state.id}`}
-                className="group relative overflow-hidden rounded-2xl h-80 w-full flex flex-col justify-end p-8 border border-border-layout/30 transition-all hover:border-brand-primary/50 hover:-translate-y-1 hover:shadow-2xl hover:shadow-brand-primary/15 cursor-pointer"
+                className="group relative overflow-hidden rounded-2xl h-80 w-full flex flex-col justify-end p-8 border border-border-layout/30 transition-colors hover:border-brand-primary"
               >
-                <div
-                  className="absolute inset-0 z-0 bg-cover bg-center transition-transform duration-700 ease-out group-hover:scale-105"
-                  style={{ backgroundImage: `url(${state.image})` }}
-                />
+                {/* next/image: antes eran fondos CSS y el navegador bajaba 9 MB de PNG sin comprimir. */}
+                <Image src={state.image} alt="" fill sizes="(min-width: 1024px) 360px, (min-width: 640px) 50vw, 100vw" className="z-0 object-cover" />
                 <div className="absolute inset-0 z-0 bg-gradient-to-t from-black/95 via-black/40 to-transparent opacity-80 group-hover:opacity-100 transition-opacity duration-300" />
 
                 <div className="relative z-10 flex flex-col">
@@ -50,9 +49,9 @@ export function StateCards() {
                    </div>
                    <h3 className="text-3xl md:text-4xl font-bold font-display text-white mb-3">{state.name}</h3>
                    <div className="flex items-center justify-between w-full">
-                      <span className="text-sm font-medium text-gray-400">Plantilla actualizada 2026</span>
-                      <span className="text-sm font-bold text-brand-primary flex items-center gap-1 group-hover:gap-2 transition-all duration-300">
-                        Ver detalles <ArrowRight className="w-4 h-4" />
+                      <span className="text-sm font-medium text-gray-300">Plantilla actualizada 2026</span>
+                      <span className="text-sm font-bold text-white flex items-center gap-1 group-hover:gap-2 transition-all duration-300">
+                        Generar contrato <ArrowRight className="w-4 h-4" />
                       </span>
                    </div>
                 </div>

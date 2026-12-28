@@ -5,17 +5,7 @@ import { Reveal } from "@/components/shared/Reveal";
 export function CtaSection() {
   return (
     <section className="w-full py-20 px-4 md:px-8 bg-white flex justify-center">
-      <div className="relative overflow-hidden w-full max-w-[1340px] bg-brand-primary rounded-[3rem] py-28 px-6 flex flex-col items-center text-center">
-
-        {/* Dotted Background Overlay */}
-        <div
-          className="absolute inset-0 z-0 pointer-events-none"
-          style={{
-            backgroundImage: 'radial-gradient(#ffffff 1.5px, transparent 1.5px)',
-            backgroundSize: '24px 24px',
-            opacity: 0.15
-          }}
-        />
+      <div className="relative overflow-hidden w-full max-w-[1340px] bg-brand-primary rounded-2xl py-28 px-6 flex flex-col items-center text-center">
 
         <Reveal className="relative z-10 flex flex-col items-center text-center">
           <h2 className="text-4xl md:text-[56px] font-display font-extrabold text-white mb-5 tracking-tight">
