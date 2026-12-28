@@ -1,7 +1,7 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { stripe } from '@/lib/stripe';
 import { supabaseAdmin } from '@/lib/supabase';
-import { sendContractEmail, sendSaleNotification } from '@/lib/email';
+import { sendContractEmail, sendDeliveryAlert, sendSaleNotification } from '@/lib/email';
 import { sendPurchase } from '@/lib/metaCapi';
 import Stripe from 'stripe';
 
@@ -100,22 +100,33 @@ export async function POST(req: NextRequest) {
         }
 
         const recipients = [
-          { email: contrato.arrendador_email, name: contrato.arrendador_nombre || 'Arrendador' },
-          { email: contrato.inquilino_email, name: 'Inquilino' },
+          { email: contrato.arrendador_email, name: contrato.arrendador_nombre || 'Arrendador', role: 'arrendador' },
+          { email: contrato.inquilino_email, name: 'Inquilino', role: 'inquilino' },
         ].filter((r) => r.email);
 
+        const undelivered: string[] = [];
         for (const recipient of recipients) {
-          try {
-            await sendContractEmail({
+          const send = () =>
+            sendContractEmail({
               toEmail: recipient.email!,
               toName: recipient.name,
               folio,
               estado: contrato.estado,
               downloadUrl,
             });
+          try {
+            // Un reintento: Stripe no volverá a mandar este evento y la fila ya está pagada.
+            await send().catch(send);
           } catch (emailErr) {
-            console.error(`[webhook] Email failed for ${recipient.email}:`, emailErr);
+            // Sin el correo en el registro: es dato personal. El folio basta para encontrarlo.
+            console.error(`[webhook] Correo no entregado folio=${folio} destinatario=${recipient.role}:`, emailErr);
+            undelivered.push(recipient.role);
           }
+        }
+        if (undelivered.length > 0) {
+          await sendDeliveryAlert(folio, undelivered).catch((alertErr) =>
+            console.error(`[webhook] Aviso de entrega fallida no enviado folio=${folio}:`, alertErr)
+          );
         }
 
         try {

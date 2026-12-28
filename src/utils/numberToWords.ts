@@ -57,9 +57,13 @@ export function numberToWords(num: number): string {
 
 export function formatCurrencyText(amount: number): string {
   if (!amount || amount <= 0) return '';
-  const integers = Math.floor(amount);
-  const decimals = Math.round((amount - integers) * 100);
+  // Todo en centavos: redondear los decimales por separado daba "100/100" con 1500.999.
+  const cents = Math.round(amount * 100);
+  const integers = Math.floor(cents / 100);
+  const decimals = cents % 100;
   const decimalStr = decimals.toString().padStart(2, '0');
   
-  return `${numberToWords(integers)} PESOS ${decimalStr}/100 M.N.`;
+  // "DOS MILLONES DE PESOS", pero "DOS MILLONES QUINIENTOS MIL PESOS".
+  const de = integers >= 1_000_000 && integers % 1_000_000 === 0 ? ' DE' : '';
+  return `${numberToWords(integers)}${de} ${integers === 1 ? 'PESO' : 'PESOS'} ${decimalStr}/100 M.N.`;
 }

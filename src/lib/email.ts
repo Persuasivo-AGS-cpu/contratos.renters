@@ -44,14 +44,14 @@ export async function sendContractEmail(params: SendContractEmailParams) {
         </div>
 
         <a href="${downloadUrl}"
-           style="display: inline-block; background: #4F46E5; color: #fff; font-weight: 700; text-decoration: none; padding: 14px 28px; border-radius: 10px; font-size: 16px; margin-bottom: 24px;">
+           style="display: inline-block; background: #2563EB; color: #fff; font-weight: 700; text-decoration: none; padding: 14px 28px; border-radius: 10px; font-size: 16px; margin-bottom: 24px;">
           Descargar Contrato PDF
         </a>
 
         <p style="color: #64748b; font-size: 14px; line-height: 1.6; margin: 0 0 24px;">
           Este enlace es válido por ${TOKEN_TTL_DAYS} días. Descarga tu PDF y guárdalo.
           Si vence, pide uno nuevo en
-          <a href="https://contratos.renters.mx/reenviar-enlace" style="color: #4F46E5;">contratos.renters.mx/reenviar-enlace</a>.
+          <a href="https://contratos.renters.mx/reenviar-enlace" style="color: #2563EB;">contratos.renters.mx/reenviar-enlace</a>.
         </p>
 
         <div style="background: #f8fafc; border: 1px solid #e2e8f0; border-radius: 12px; padding: 16px 20px; margin-bottom: 24px;">
@@ -103,6 +103,15 @@ export async function sendReportEmail(subject: string, html: string) {
   if (error) {
     throw new Error(`Resend error: ${error.message}`);
   }
+}
+
+// Un cliente pagó y no se le pudo mandar su contrato: alguien debe reenviárselo a mano.
+export async function sendDeliveryAlert(folio: string, recipients: string[]) {
+  await sendReportEmail(
+    `⚠️ Contrato pagado sin entregar por correo — ${folio}`,
+    `<p>El contrato <strong>${escapeHtml(folio)}</strong> está pagado, pero no se pudo enviar el correo al ${recipients.join(' ni al ')}.</p>
+     <p>Reenvíalo desde <a href="https://contratos.renters.mx/reenviar-enlace">contratos.renters.mx/reenviar-enlace</a> o revisa el correo capturado en el panel.</p>`
+  );
 }
 
 // Notificación interna al dueño en cada venta pagada. Destino configurable con
@@ -211,7 +220,7 @@ export async function sendRecoveryEmail(params: SendRecoveryEmailParams) {
         </p>
 
         <a href="${appUrl}/contrato"
-           style="display: inline-block; background: #4F46E5; color: #fff; font-weight: 700; text-decoration: none; padding: 14px 28px; border-radius: 10px; font-size: 16px; margin-bottom: 24px;">
+           style="display: inline-block; background: #2563EB; color: #fff; font-weight: 700; text-decoration: none; padding: 14px 28px; border-radius: 10px; font-size: 16px; margin-bottom: 24px;">
           Completar mi contrato
         </a>
 

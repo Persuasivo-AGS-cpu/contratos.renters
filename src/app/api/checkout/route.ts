@@ -4,192 +4,157 @@ import { supabaseAdmin } from '@/lib/supabase';
 import { checkRateLimit, getClientIp } from '@/lib/rateLimit';
 import { getAppUrl } from '@/lib/appUrl';
 import { sanitizeAttribution, cleanString } from '@/lib/attribution';
+import { sanitizeContract, stableStringify, type ContractState } from '@/lib/contract';
+import { contractIssues } from '@/lib/contractValidation';
+import { getStateName } from '@/lib/states';
 
 // Máx 5 sesiones de checkout por IP por 10 minutos
 const RATE_LIMIT = 5;
 const WINDOW_MS = 10 * 60 * 1000;
+const MAX_BODY_CHARS = 60_000;
+// Un contrato idéntico dentro de esta ventana es el mismo intento, no otra compra.
+const DUPLICATE_WINDOW_MS = 30 * 60 * 1000;
+const MAX_FOLIO_ATTEMPTS = 6;
 
-type JsonRecord = Record<string, unknown>;
+const fail = (error: string, status: number, extra: object = {}) => NextResponse.json({ error, ...extra }, { status });
 
-function asRecord(value: unknown): JsonRecord {
-  return value && typeof value === 'object' && !Array.isArray(value) ? value as JsonRecord : {};
-}
+// Regresar de Stripe y volver a pagar, un doble clic o una segunda pestaña creaban otra sesión
+// pagable del mismo contrato: el cliente podía pagar dos veces. Se reutiliza la que ya existe.
+async function findSameContract(contract: ContractState): Promise<{ url: string } | 'paid' | null> {
+  const since = new Date(Date.now() - DUPLICATE_WINDOW_MS).toISOString();
+  const { data, error } = await supabaseAdmin
+    .from('contratos')
+    .select('status, stripe_session_id, contract_data')
+    .eq('arrendador_email', contract.landlord.email)
+    .gte('created_at', since)
+    .order('created_at', { ascending: false })
+    .limit(10);
+  if (error) throw error;
 
-function valueAt(value: unknown, ...path: string[]) {
-  return path.reduce<unknown>((current, key) => asRecord(current)[key], value);
-}
-
-function isNonEmpty(value: unknown, minLength = 1) {
-  return typeof value === 'string' && value.trim().length >= minLength;
-}
-
-function hasCompleteAddress(contract: unknown) {
-  return (
-    isNonEmpty(valueAt(contract, 'property', 'address', 'street'), 2) &&
-    isNonEmpty(valueAt(contract, 'property', 'address', 'ext_num'), 1) &&
-    isNonEmpty(valueAt(contract, 'property', 'address', 'neighborhood'), 2) &&
-    isNonEmpty(valueAt(contract, 'property', 'address', 'municipality'), 2) &&
-    isNonEmpty(valueAt(contract, 'property', 'address', 'zip_code'), 5) &&
-    isNonEmpty(valueAt(contract, 'property', 'address', 'state'), 2)
-  );
-}
-
-function validateContractForCheckout(contract: unknown) {
-  const missing: string[] = [];
-
-  // Arrendador sin inquilino todavía: el contrato se genera con el bloque del
-  // inquilino en blanco (ya lo resuelven las plantillas con "___" cuando el
-  // valor viene vacío) para llenarse a mano al momento de la firma.
-  const tenantPending = !!valueAt(contract, 'tenant', 'pending');
-
-  if (!isNonEmpty(valueAt(contract, 'state'))) missing.push('estado');
-  if (!isNonEmpty(valueAt(contract, 'property', 'type'))) missing.push('tipo de propiedad');
-  if (!hasCompleteAddress(contract)) missing.push('dirección completa del inmueble');
-  if (!isNonEmpty(valueAt(contract, 'landlord', 'name'), 4)) missing.push('nombre del arrendador');
-  if (!tenantPending && !isNonEmpty(valueAt(contract, 'tenant', 'name'), 4)) missing.push('nombre del inquilino');
-  if (!isNonEmpty(valueAt(contract, 'landlord', 'email')) || !String(valueAt(contract, 'landlord', 'email')).includes('@')) missing.push('correo del arrendador');
-  if (!tenantPending && (!isNonEmpty(valueAt(contract, 'tenant', 'email')) || !String(valueAt(contract, 'tenant', 'email')).includes('@'))) missing.push('correo del inquilino');
-  if (!isNonEmpty(valueAt(contract, 'landlord', 'phone'), 10)) missing.push('teléfono del arrendador');
-  if (!tenantPending && !isNonEmpty(valueAt(contract, 'tenant', 'phone'), 10)) missing.push('teléfono del inquilino');
-  if (!isNonEmpty(valueAt(contract, 'landlord', 'address'), 6)) missing.push('domicilio del arrendador');
-  if (!valueAt(contract, 'landlord', 'id_number_pending') && !isNonEmpty(valueAt(contract, 'landlord', 'id_number'), 18)) missing.push('INE del arrendador');
-  if (!tenantPending && !valueAt(contract, 'tenant', 'id_number_pending') && !isNonEmpty(valueAt(contract, 'tenant', 'id_number'), 18)) missing.push('INE del inquilino');
-  if (!Number.isFinite(Number(valueAt(contract, 'terms', 'monthly_rent'))) || Number(valueAt(contract, 'terms', 'monthly_rent')) <= 0) missing.push('monto de renta');
-  if (!Number.isFinite(Number(valueAt(contract, 'terms', 'deposit_amount'))) || Number(valueAt(contract, 'terms', 'deposit_amount')) < 0) missing.push('depósito');
-  if (!Number.isFinite(Number(valueAt(contract, 'terms', 'lease_duration_months'))) || Number(valueAt(contract, 'terms', 'lease_duration_months')) <= 0) missing.push('duración');
-  if (!isNonEmpty(valueAt(contract, 'terms', 'lease_start_date'))) missing.push('fecha de inicio');
-  if (!Number.isFinite(Number(valueAt(contract, 'terms', 'payment_day'))) || Number(valueAt(contract, 'terms', 'payment_day')) <= 0) missing.push('día de pago');
-  if (!valueAt(contract, 'terms', 'bank_details_pending') && !isNonEmpty(valueAt(contract, 'terms', 'bank_clabe'), 18)) missing.push('CLABE');
-
-  return missing;
+  const wanted = stableStringify(contract);
+  const same = (data ?? []).filter((r) => stableStringify(r.contract_data) === wanted);
+  if (same.some((r) => r.status === 'paid')) return 'paid';
+  for (const row of same) {
+    if (row.status !== 'pending' || !row.stripe_session_id) continue;
+    const session = await stripe.checkout.sessions.retrieve(row.stripe_session_id);
+    if (session.status === 'complete') return 'paid'; // pagado; el webhook viene en camino
+    if (session.status === 'open' && session.url) return { url: session.url };
+  }
+  return null;
 }
 
 export async function POST(req: NextRequest) {
   const ip = getClientIp(req);
   if (!checkRateLimit('checkout', ip, RATE_LIMIT, WINDOW_MS)) {
-    return NextResponse.json({ error: 'Demasiadas solicitudes. Intenta en unos minutos.' }, { status: 429 });
+    return fail('Demasiadas solicitudes. Intenta en unos minutos.', 429);
   }
+
+  let body: { contract?: unknown; plan?: unknown; variant?: unknown; attribution?: unknown; meta?: { fbp?: unknown; fbc?: unknown } };
   try {
-    const body = await req.json() as {
-      contract?: JsonRecord;
-      plan?: keyof typeof PLAN_PRICES;
-      variant?: unknown;
-      attribution?: unknown;
-      meta?: { fbp?: unknown; fbc?: unknown };
-    };
-    const { contract, plan, variant } = body;
-    const attribution = sanitizeAttribution(body.attribution);
-    // Solo sirve para enviar el Purchase a Meta; se borra a los 90 días.
-    const clientContext = {
-      ip: ip,
-      ua: cleanString(req.headers.get('user-agent')),
-      fbp: cleanString(body.meta?.fbp),
-      fbc: cleanString(body.meta?.fbc),
-    };
+    const raw = await req.text();
+    if (raw.length > MAX_BODY_CHARS) return fail('El contrato es demasiado grande.', 413);
+    body = JSON.parse(raw);
+  } catch {
+    return fail('Datos inválidos', 400);
+  }
+  if (!body?.contract || typeof body.contract !== 'object' || typeof body.plan !== 'string') {
+    return fail('Datos incompletos', 400);
+  }
 
-    if (!contract || !plan) {
-      return NextResponse.json({ error: 'Datos incompletos' }, { status: 400 });
+  const plan = body.plan;
+  const amount = Object.hasOwn(PLAN_PRICES, plan) ? PLAN_PRICES[plan] : 0;
+  if (!amount) return fail('Plan inválido', 400);
+
+  const contract = sanitizeContract(body.contract);
+  const issues = contractIssues(contract);
+  if (issues.length > 0) {
+    return fail(`Revisa estos datos: ${issues.map((i) => i.message).join(' ')}`, 400, { issues });
+  }
+
+  const attribution = sanitizeAttribution(body.attribution);
+  // Solo sirve para enviar el Purchase a Meta; se borra a los 90 días.
+  const clientContext = {
+    ip,
+    ua: cleanString(req.headers.get('user-agent')),
+    fbp: cleanString(body.meta?.fbp),
+    fbc: cleanString(body.meta?.fbc),
+  };
+
+  try {
+    const existing = await findSameContract(contract);
+    if (existing === 'paid') {
+      return fail('Este contrato ya está pagado. Revisa tu correo o pide el enlace de nuevo en contratos.renters.mx/reenviar-enlace.', 409);
     }
-
-    const missingFields = validateContractForCheckout(contract);
-    if (missingFields.length > 0) {
-      return NextResponse.json(
-        { error: `Faltan datos obligatorios: ${missingFields.join(', ')}` },
-        { status: 400 }
-      );
-    }
-
-    const amount = PLAN_PRICES[plan];
-    if (!amount) {
-      return NextResponse.json({ error: 'Plan inválido' }, { status: 400 });
-    }
-
-    const contractState = String(valueAt(contract, 'state'));
-    const landlordEmail = String(valueAt(contract, 'landlord', 'email') || '');
-    const tenantEmail = String(valueAt(contract, 'tenant', 'email') || '');
-
-    // Folio legible: CÓDIGO-AÑO-DDMM-secuencia (ej. COAH-2026-1807-1 = primer
-    // contrato de Coahuila ese día). La secuencia parte del conteo de folios
-    // existentes con ese mismo prefijo; el retry cubre la carrera entre el
-    // conteo y el insert (dos checkouts del mismo estado el mismo día casi
-    // simultáneos) — sin esto el insert fallaría con UNIQUE ya cobrando.
-    const folioPrefix = getFolioPrefix(contractState);
-    const { count: existingCount } = await supabaseAdmin
-      .from('contratos')
-      .select('id', { count: 'exact', head: true })
-      .like('folio', `${folioPrefix}-%`);
-    let seq = (existingCount ?? 0) + 1;
-    let folio = generateFolio(contractState, seq);
-    for (let attempt = 0; attempt < 5; attempt++) {
-      const { data: existing } = await supabaseAdmin
-        .from('contratos')
-        .select('id')
-        .eq('folio', folio)
-        .maybeSingle();
-      if (!existing) break;
-      seq++;
-      folio = generateFolio(contractState, seq);
-    }
+    if (existing) return NextResponse.json({ url: existing.url });
 
     const appUrl = getAppUrl();
 
-    const session = await stripe.checkout.sessions.create({
-      payment_method_types: ['card'],
-      line_items: [
-        {
-          price_data: {
-            currency: 'mxn',
-            product_data: {
-              name: PLAN_NAMES[plan],
-              description: `Folio: ${folio} — ${contractState.toUpperCase()} — ${String(valueAt(contract, 'landlord', 'name') || '')} / ${String(valueAt(contract, 'tenant', 'name') || '')}`,
+    // Folio legible: CÓDIGO-AÑO-DDMM-secuencia (ej. COAH-2026-1807-1 = primer
+    // contrato de Coahuila ese día). La secuencia parte del conteo del día; si otro
+    // checkout simultáneo gana el folio, UNIQUE lo rechaza y se prueba el siguiente.
+    const folioPrefix = getFolioPrefix(contract.state);
+    const { count, error: countError } = await supabaseAdmin
+      .from('contratos')
+      .select('id', { count: 'exact', head: true })
+      .like('folio', `${folioPrefix}-%`);
+    if (countError) throw countError;
+
+    for (let attempt = 1; attempt <= MAX_FOLIO_ATTEMPTS; attempt++) {
+      const folio = generateFolio(contract.state, (count ?? 0) + attempt);
+      const session = await stripe.checkout.sessions.create({
+        payment_method_types: ['card'],
+        line_items: [
+          {
+            price_data: {
+              currency: 'mxn',
+              // Sin nombres de las partes: a Stripe solo va lo que necesita para cobrar.
+              product_data: { name: PLAN_NAMES[plan], description: `Folio: ${folio} — ${getStateName(contract.state)}` },
+              unit_amount: amount,
             },
-            unit_amount: amount,
+            quantity: 1,
           },
-          quantity: 1,
+        ],
+        mode: 'payment',
+        success_url: `${appUrl}/success?session_id={CHECKOUT_SESSION_ID}`,
+        cancel_url: `${appUrl}/contrato?cancelled=1`,
+        customer_email: contract.landlord.email,
+        metadata: {
+          folio,
+          estado: contract.state,
+          plan,
+          arrendador_email: contract.landlord.email,
+          ...(attribution ?? {}),
         },
-      ],
-      mode: 'payment',
-      success_url: `${appUrl}/success?session_id={CHECKOUT_SESSION_ID}`,
-      cancel_url: `${appUrl}/contrato?cancelled=1`,
-      customer_email: landlordEmail || tenantEmail || undefined,
-      metadata: {
+      });
+
+      // El contrato se guarda ANTES de entregar la URL de pago: nunca se cobra algo sin fila local.
+      const { error: insertError } = await supabaseAdmin.from('contratos').insert({
         folio,
-        estado: contractState,
-        plan,
-        arrendador_email: landlordEmail,
-        inquilino_email: tenantEmail,
-        ...(attribution ?? {}),
-      },
-    });
+        estado: contract.state,
+        variant: body.variant === 'a' || body.variant === 'b' ? body.variant : null,
+        tipo_propiedad: contract.property.type,
+        arrendador_nombre: contract.landlord.name,
+        arrendador_email: contract.landlord.email,
+        inquilino_nombre: contract.tenant.name || null,
+        inquilino_email: contract.tenant.email || null,
+        monto_renta: contract.terms.monthly_rent,
+        deposito: contract.terms.deposit_amount,
+        duracion_meses: contract.terms.lease_duration_months,
+        stripe_session_id: session.id,
+        contract_data: contract,
+        status: 'pending',
+        attribution,
+        client_context: clientContext,
+      });
+      if (!insertError) return NextResponse.json({ url: session.url });
 
-    // Guardar contrato pendiente en Supabase
-    const { error: insertError } = await supabaseAdmin.from('contratos').insert({
-      folio,
-      estado: contractState,
-      variant: variant === 'a' || variant === 'b' ? variant : null,
-      tipo_propiedad: valueAt(contract, 'property', 'type') || null,
-      arrendador_nombre: valueAt(contract, 'landlord', 'name') || null,
-      arrendador_email: valueAt(contract, 'landlord', 'email') || null,
-      inquilino_nombre: valueAt(contract, 'tenant', 'name') || null,
-      inquilino_email: valueAt(contract, 'tenant', 'email') || null,
-      monto_renta: valueAt(contract, 'terms', 'monthly_rent') || null,
-      deposito: valueAt(contract, 'terms', 'deposit_amount') || null,
-      duracion_meses: valueAt(contract, 'terms', 'lease_duration_months') || null,
-      stripe_session_id: session.id,
-      contract_data: contract,
-      status: 'pending',
-      attribution,
-      client_context: clientContext,
-    });
-
-    if (insertError) {
-      console.error('[checkout] insert error:', insertError);
-      return NextResponse.json({ error: 'Error al crear sesión de pago' }, { status: 500 });
+      // Sin fila, esa sesión no debe poder pagarse.
+      await stripe.checkout.sessions.expire(session.id).catch((e) => console.error('[checkout] no se pudo expirar la sesión:', e));
+      if (insertError.code !== '23505') throw insertError;
     }
-
-    return NextResponse.json({ url: session.url });
+    throw new Error(`Sin folio libre tras ${MAX_FOLIO_ATTEMPTS} intentos (${folioPrefix})`);
   } catch (err) {
     console.error('[checkout]', err);
-    return NextResponse.json({ error: 'Error al crear sesión de pago' }, { status: 500 });
+    return fail('No pudimos iniciar el pago. No se hizo ningún cargo. Intenta de nuevo.', 500);
   }
 }

@@ -9,7 +9,8 @@ export const maxDuration = 60;
 
 // Ruta local de Chrome para desarrollo — @sparticuz/chromium solo trae el
 // binario de Linux que usa Vercel.
-const LOCAL_CHROME = '/Applications/Google Chrome.app/Contents/MacOS/Google Chrome';
+const LOCAL_CHROME =
+  process.env.CHROME_PATH || '/Applications/Google Chrome.app/Contents/MacOS/Google Chrome';
 
 export async function GET(req: NextRequest) {
   const token = req.nextUrl.searchParams.get('token');
@@ -41,7 +42,7 @@ export async function GET(req: NextRequest) {
             executablePath: await chromium.executablePath(),
             headless: true,
           }
-        : { executablePath: LOCAL_CHROME, headless: true }
+        : { executablePath: LOCAL_CHROME, headless: true, args: process.env.CHROME_PATH ? ['--no-sandbox'] : [] }
     );
 
     const page = await browser.newPage();
@@ -50,6 +51,14 @@ export async function GET(req: NextRequest) {
       waitUntil: 'networkidle0',
       timeout: 30000,
     });
+    await page.evaluate(() => document.fonts.ready);
+
+    // Antes de entregar, comprobar que la página es ESTE contrato. Si /imprimir redirige o
+    // falla, aquí se convertía en PDF la página de error y el cliente la recibía como contrato.
+    const printedFolio = await page.$eval('#print-area', (el) => el.getAttribute('data-folio')).catch(() => null);
+    if (printedFolio !== data.folio) {
+      throw new Error(`La página de impresión no corresponde al folio ${data.folio}`);
+    }
 
     const pdf = await page.pdf({
       format: 'letter',

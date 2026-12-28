@@ -1,4 +1,3 @@
-import { Navbar } from "@/components/layout/Navbar";
 import { Footer } from "@/components/layout/Footer";
 import { ContactInfo } from "@/components/contacto/ContactInfo";
 import { ContactForm } from "@/components/contacto/ContactForm";

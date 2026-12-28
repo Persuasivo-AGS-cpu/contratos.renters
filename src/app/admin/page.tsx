@@ -1,6 +1,9 @@
-import { TrendingUp, FileText, Clock, DollarSign, ArrowUpRight } from "lucide-react";
+import Link from "next/link";
+import { TrendingUp, FileText, Clock, DollarSign } from "lucide-react";
 import { supabaseAdmin } from "@/lib/supabase";
 import { ContratosChart } from "@/components/admin/ContratosChart";
+
+const daysAgo = (n: number) => new Date(Date.now() - n * 24 * 60 * 60 * 1000);
 
 export const dynamic = "force-dynamic";
 
@@ -31,7 +34,7 @@ export default async function AdminDashboardPage() {
       .from("contratos")
       .select("paid_at")
       .eq("status", "paid")
-      .gte("paid_at", new Date(Date.now() - 30 * 24 * 60 * 60 * 1000).toISOString())
+      .gte("paid_at", daysAgo(30).toISOString())
       .not("paid_at", "is", null),
   ]);
 
@@ -42,7 +45,7 @@ export default async function AdminDashboardPage() {
   // Agrupar por día para la gráfica
   const dayMap = new Map<string, number>();
   for (let i = 29; i >= 0; i--) {
-    const d = new Date(Date.now() - i * 24 * 60 * 60 * 1000);
+    const d = daysAgo(i);
     const key = d.toLocaleDateString("es-MX", { day: "2-digit", month: "short" });
     dayMap.set(key, 0);
   }
@@ -127,9 +130,9 @@ export default async function AdminDashboardPage() {
         <div className="bg-white rounded-xl border border-gray-200 shadow-sm flex flex-col overflow-hidden">
           <div className="px-5 py-4 border-b border-gray-100 flex justify-between items-center bg-gray-50/50">
             <h3 className="text-[14px] font-semibold text-gray-900">Actividad Reciente</h3>
-            <a href="/admin/contratos" className="text-[12px] text-blue-600 font-medium hover:text-blue-800">
+            <Link href="/admin/contratos" className="text-[12px] text-blue-600 font-medium hover:text-blue-800">
               Ver todo
-            </a>
+            </Link>
           </div>
           <div className="flex-1 overflow-y-auto divide-y divide-gray-50">
             {(recent ?? []).length === 0 && (

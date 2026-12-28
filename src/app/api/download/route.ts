@@ -1,6 +1,7 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { supabaseAdmin } from '@/lib/supabase';
-import { tokenCutoff, tokenFreshFilter } from '@/lib/token';
+import { isTokenFresh, tokenCutoff, tokenFreshFilter } from '@/lib/token';
+import { checkRateLimit, getClientIp } from '@/lib/rateLimit';
 import { getAppUrl } from '@/lib/appUrl';
 
 export async function GET(req: NextRequest) {
@@ -12,7 +13,7 @@ export async function GET(req: NextRequest) {
 
   const { data, error } = await supabaseAdmin
     .from('contratos')
-    .select('id, folio, status, pdf_token, contract_data')
+    .select('folio')
     .eq('pdf_token', token)
     .eq('status', 'paid')
     .or(tokenFreshFilter(tokenCutoff()))
@@ -29,29 +30,42 @@ export async function GET(req: NextRequest) {
   return res;
 }
 
-export async function POST(req: NextRequest) {
-  const { session_id } = await req.json();
+// La página de éxito pregunta cada 2 s hasta que el webhook confirma el pago (máx. 30 veces).
+const RATE_LIMIT = 90;
+const WINDOW_MS = 10 * 60 * 1000;
+const NO_STORE = { 'Cache-Control': 'no-store' };
 
-  if (!session_id) {
+export async function POST(req: NextRequest) {
+  if (!checkRateLimit('download', getClientIp(req), RATE_LIMIT, WINDOW_MS)) {
+    return NextResponse.json({ error: 'Demasiadas solicitudes. Intenta en unos minutos.' }, { status: 429 });
+  }
+  const body = await req.json().catch(() => null);
+  const session_id = body?.session_id;
+
+  if (typeof session_id !== 'string' || !/^cs_[A-Za-z0-9_]{8,250}$/.test(session_id)) {
     return NextResponse.json({ error: 'session_id requerido' }, { status: 400 });
   }
 
   const { data, error } = await supabaseAdmin
     .from('contratos')
-    .select('id, folio, status, pdf_token, contract_data')
+    .select('folio, status, pdf_token, pdf_token_issued_at, paid_at')
     .eq('stripe_session_id', session_id)
-    .single();
+    .maybeSingle();
 
-  if (error || !data) {
+  if (error) {
+    console.error('[download]', error);
+    return NextResponse.json({ error: 'No se pudo verificar el pago' }, { status: 503 });
+  }
+  if (!data) {
     return NextResponse.json({ error: 'Contrato no encontrado' }, { status: 404 });
   }
-
   if (data.status !== 'paid') {
     return NextResponse.json({ error: 'Pago pendiente' }, { status: 402 });
   }
+  // La sesión de pago no puede durar más que el enlace: antes devolvía el token para siempre.
+  if (!isTokenFresh(data.pdf_token_issued_at, data.paid_at)) {
+    return NextResponse.json({ error: 'El enlace de este contrato venció. Pide uno nuevo.', expired: true }, { status: 410 });
+  }
 
-  return NextResponse.json({
-    folio: data.folio,
-    pdf_token: data.pdf_token,
-  });
+  return NextResponse.json({ folio: data.folio, pdf_token: data.pdf_token }, { headers: NO_STORE });
 }

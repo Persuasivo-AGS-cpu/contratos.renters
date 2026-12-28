@@ -5,6 +5,8 @@ import { redirect } from 'next/navigation';
 import { revalidatePath } from 'next/cache';
 import { supabaseAdmin } from '@/lib/supabase';
 import { isAdminAuthorized } from '@/lib/adminAuth';
+import { sanitizeContract } from '@/lib/contract';
+import { contractIssues } from '@/lib/contractValidation';
 
 function num(fd: FormData, key: string): number {
   const v = Number(fd.get(key));
@@ -23,7 +25,7 @@ export async function updateContract(id: string, formData: FormData) {
 
   const { data: row, error: fetchError } = await supabaseAdmin
     .from('contratos')
-    .select('contract_data')
+    .select('folio, status, contract_data')
     .eq('id', id)
     .single();
 
@@ -53,6 +55,8 @@ export async function updateContract(id: string, formData: FormData) {
     email: str(formData, 'tenant_email'),
     phone: str(formData, 'tenant_phone'),
     address: str(formData, 'tenant_address'),
+    // Contrato vendido sin inquilino: al capturar su nombre deja de estar pendiente.
+    pending: !!cd.tenant?.pending && !str(formData, 'tenant_name'),
   };
   const address = {
     ...cd.property?.address,
@@ -97,6 +101,21 @@ export async function updateContract(id: string, formData: FormData) {
     guarantor,
     additional_clauses: str(formData, 'additional_clauses'),
   };
+
+  // El panel también valida: antes, dejar la renta vacía guardaba 0 y el PDF salía "$0".
+  const issues = contractIssues(sanitizeContract(contract_data));
+  if (issues.length > 0) {
+    redirect(`/admin/contratos/${id}?error=${encodeURIComponent(issues.map((i) => i.message).join(' '))}`);
+  }
+
+  // Guarda la versión que se va a reemplazar (migración 010). Si la tabla aún no existe se
+  // registra y se sigue: la corrección del cliente no debe depender de una migración pendiente.
+  if (row.status === 'paid') {
+    const { error: historyError } = await supabaseAdmin
+      .from('contrato_versiones')
+      .insert({ contrato_id: id, contract_data: row.contract_data, motivo: 'correccion_admin' });
+    if (historyError) console.error(`[admin/contratos] sin historial folio=${row.folio}:`, historyError.message);
+  }
 
   // contract_data manda (el PDF se genera de aquí); las columnas planas se
   // sincronizan para que las tablas del admin no queden desfasadas.

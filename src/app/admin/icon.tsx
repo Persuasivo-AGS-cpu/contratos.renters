@@ -18,7 +18,7 @@ export default function AdminIcon() {
           borderRadius: 12,
         }}
       >
-        <div style={{ fontSize: 40, fontWeight: 800, color: '#4D6BFE' }}>R</div>
+        <div style={{ fontSize: 40, fontWeight: 800, color: '#2563EB' }}>R</div>
       </div>
     ),
     { ...size }

@@ -1,7 +1,10 @@
+import { createElement } from 'react';
 import { redirect } from 'next/navigation';
 import type { Metadata } from 'next';
 import { supabaseAdmin } from '@/lib/supabase';
 import { tokenCutoff, tokenFreshFilter } from '@/lib/token';
+import { getStateTemplate } from '@/components/generator/templates/getStateTemplate';
+import { withDefaults } from '@/lib/contract';
 import ImprimirClient from './ImprimirClient';
 
 // El token viaja en la URL: la página no se indexa ni se cachea.
@@ -32,5 +35,16 @@ export default async function ImprimirPage({ searchParams }: PageProps) {
     redirect('/reenviar-enlace?motivo=acceso');
   }
 
-  return <ImprimirClient contractData={data.contract_data} folio={data.folio} pdfMode={pdfMode} />;
+  const contract = withDefaults(data.contract_data);
+  const template = getStateTemplate(contract.state, contract.template_version);
+  if (!template) {
+    // Mejor un error visible que un contrato con el texto de otro estado.
+    throw new Error(`Sin plantilla para folio=${data.folio} estado=${contract.state} versión=${contract.template_version}`);
+  }
+
+  return (
+    <ImprimirClient folio={data.folio} pdfMode={pdfMode}>
+      {createElement(template, { contract })}
+    </ImprimirClient>
+  );
 }

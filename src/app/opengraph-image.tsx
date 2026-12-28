@@ -28,7 +28,7 @@ export default function OpenGraphImage() {
             style={{
               width: 56,
               height: 56,
-              background: '#4D6BFE',
+              background: '#2563EB',
               borderRadius: 14,
               display: 'flex',
               alignItems: 'center',
@@ -45,7 +45,7 @@ export default function OpenGraphImage() {
 
         <div style={{ display: 'flex', flexDirection: 'column', fontSize: 68, fontWeight: 900, lineHeight: 1.1, letterSpacing: -2 }}>
           <span>Contratos de arrendamiento</span>
-          <span style={{ color: '#4D6BFE' }}>por estado, listos para firmar</span>
+          <span style={{ color: '#2563EB' }}>por estado, listos para firmar</span>
         </div>
 
         <div style={{ display: 'flex', gap: 40, marginTop: 56, fontSize: 28, color: '#9ca3af', fontWeight: 600 }}>

@@ -1,7 +1,7 @@
 "use client";
 
 import Script from "next/script";
-import { usePathname } from "next/navigation";
+import { usePathname, useSearchParams } from "next/navigation";
 
 const GA_ID = process.env.NEXT_PUBLIC_GA_ID;
 const META_PIXEL_ID = process.env.NEXT_PUBLIC_META_PIXEL_ID;
@@ -13,9 +13,13 @@ const GOOGLE_ADS_ID = process.env.NEXT_PUBLIC_GOOGLE_ADS_ID ?? "AW-18552626970";
 // así dev/preview no ensucian los datos de producción.
 export function Analytics() {
   const pathname = usePathname();
+  const params = useSearchParams();
   // /imprimir lleva el token del contrato en la URL (y /api/pdf la abre con
   // Chromium): GA4 y el Pixel registrarían esa URL y se la enviarían a terceros.
   if (pathname?.startsWith("/imprimir")) return null;
+  // Tras pagar, la URL trae la sesión de Stripe, que abre el contrato. /success la quita enseguida
+  // y entonces sí se carga la medición.
+  if (params.has("session_id") || params.has("token")) return null;
   // El panel de administración es interno: sin esto, tus propias visitas al admin cuentan como tráfico en GA4 y Meta.
   if (pathname?.startsWith("/admin")) return null;
   return (

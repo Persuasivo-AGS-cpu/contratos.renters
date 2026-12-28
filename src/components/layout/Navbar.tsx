@@ -20,7 +20,9 @@ export function Navbar() {
   const pathname = usePathname();
 
   // Generador: sin menú completo, para que quien llena datos no tenga salidas que distraigan.
-  if (pathname === "/contrato") {
+  // La variante B se sirve desde /contrato-b sin cambiar la URL: el servidor ve una ruta y el navegador
+  // otra, y sin esta segunda comparación cada quien dibujaba un encabezado distinto.
+  if (pathname === "/contrato" || pathname === "/contrato-b") {
     return (
       <nav className="w-full h-16 border-b border-border-layout bg-white/95 backdrop-blur flex items-center justify-between px-4 md:px-12 z-50 sticky top-0">
         <Link href="/" className="inline-flex items-center gap-2 text-sm font-medium text-slate-600 hover:text-slate-900 min-h-11">

@@ -5,10 +5,14 @@ llena formulario (7 pasos) → paga $499 MXN (Stripe) → recibe PDF legal.
 Side-business de Renters.mx (empresa madre, vende pólizas jurídicas en NL).
 
 ## Stack
-Next.js 16.2.6 (App Router, Turbopack) · React 19 · Tailwind v4 · Zustand 5
+Next.js 16.5.x (App Router, Turbopack) · React 19 · Tailwind v4 · Zustand 5
 (persist) · framer-motion 12 · Stripe (live) · Supabase · Resend · puppeteer-core
 + @sparticuz/chromium (PDF). Deploy: Vercel (Hobby, team `abrahamgarzasolis-7575s-projects`,
 proyecto `contratos-renters`). Dominio: contratos.renters.mx.
+
+## Documentación
+ARCHITECTURE · SECURITY · CONTRACT_GENERATION · DESIGN_SYSTEM · BUSINESS_RULES · TESTING · CHANGELOG (todos `.md` en la raíz).
+La auditoría, el roadmap y el manejo de datos personales no están aquí porque el repositorio es público.
 
 ## Supabase — UN SOLO proyecto
 `vjgemxbrlgacjemunbys` (org "Renters.mx ORG."). NO confundir: hubo un huérfano
@@ -19,10 +23,10 @@ Tablas: `contratos` (contract_data JSONB + columnas planas + monto_pagado centav
 (session_id+step, UNIQUE(session_id,step)). Todas con RLS on, service_role bypassa.
 
 ## Rutas / archivos clave
-- `src/app/contrato/page.tsx` — el generador (ContractEngine + ContractPreview)
-- `src/components/generator/ContractEngine.tsx` — wizard 7 pasos, tracking, sincroniza address.state
-- `src/components/generator/steps/` — StateStep, PropertyStep, LandlordStep, TenantStep, TermsStep, LegalStep, SummaryStep
-- `src/components/generator/templates/` — 6 plantillas legales (NuevoLeon/Jalisco/Queretaro/Merida/SanLuisPotosi/Coahuila) + getStateTemplate + pendingFields
+- `src/lib/contract.ts` — modelo del contrato, valores iniciales y limpieza · `src/lib/contractValidation.ts` — reglas (navegador, checkout y panel)
+- `src/components/generator/ContractEngine.tsx` — variante A (7 pasos) · `variant-b/ContratoBEngine.tsx` — variante B (una página)
+- `src/components/generator/fields/` — campos compartidos por ambas variantes · `ContractReview.tsx` — revisión final
+- `src/components/generator/templates/` — 6 plantillas legales (NuevoLeon/Jalisco/Queretaro/Merida/SanLuisPotosi/Coahuila) + getStateTemplate (registro por versión, sin plantilla de respaldo) + pendingFields
 - `src/store/useContractStore.ts` — Zustand (persist key `renters-contract-storage`)
 - `src/lib/states.ts` — fuente única de estados (name/legalName/code/available)
 - `src/lib/stripe.ts` — PLAN_PRICES (solo `basico` 49900), generateFolio
@@ -31,7 +35,7 @@ Tablas: `contratos` (contract_data JSONB + columnas planas + monto_pagado centav
   folios existentes con ese prefijo + retry ante carrera)
 - `src/lib/email.ts` — Resend; FROM contratos@contratos.renters.mx, replyTo hola@renters.mx
 - `src/lib/weeklyReport.ts` + `src/lib/cronTasks.ts` — lógica de crons
-- `src/proxy.ts` — Basic Auth /admin, CORS /api, bloqueo /sandbox
+- `src/proxy.ts` — Basic Auth /admin (con límite de intentos), CORS /api, reparto A/B
 
 ## API (`src/app/api/`)
 checkout (crea sesión Stripe + insert; valida campos server-side), webhook

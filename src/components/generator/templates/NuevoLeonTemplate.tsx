@@ -1,6 +1,4 @@
-"use client";
-
-import { useContractStore } from "@/store/useContractStore";
+import type { TemplateProps } from "./types";
 import { inventoryLabel } from '@/lib/inventory';
 import { formatDateEs } from '@/utils/dates';
 import { formatCurrencyText } from "@/utils/numberToWords";
@@ -9,9 +7,7 @@ import { ordinalClause } from "./clauseOrdinal";
 
 // `preview` recorta el documento tras la cláusula CUARTA: el resto de cláusulas
 // no debe existir en el DOM del navegador hasta que el contrato esté pagado.
-export function NuevoLeonTemplate({ preview = false }: { preview?: boolean }) {
-  const { contract } = useContractStore();
-  const c = contract;
+export function NuevoLeonTemplate({ contract: c, preview = false }: TemplateProps) {
 
   const rentText = formatCurrencyText(c.terms.monthly_rent);
   const depositText = formatCurrencyText(c.terms.deposit_amount);
@@ -23,7 +19,7 @@ export function NuevoLeonTemplate({ preview = false }: { preview?: boolean }) {
   const tenantIneText = pendingIneText(c.tenant.id_number, c.tenant.id_number_pending);
 
   // Mapeo legal del tipo de propiedad
-  const formatAddress = (addr: any) => {
+  const formatAddress = (addr: typeof c.property.address) => {
     if (!addr || !addr.street) return null;
     return `${addr.street} ${addr.ext_num}${addr.int_num ? ` Int. ${addr.int_num}` : ''}, Col. ${addr.neighborhood}, ${addr.municipality}, C.P. ${addr.zip_code}, ${addr.state}`;
   };

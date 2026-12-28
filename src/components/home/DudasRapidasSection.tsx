@@ -37,7 +37,7 @@ export function DudasRapidasSection() {
     <section id="dudas" className="w-full bg-surface-clean px-6 py-24">
       <div className="mx-auto max-w-3xl">
         <div className="mb-12 text-center">
-          <div className="mb-4 inline-block text-xs font-bold uppercase tracking-[0.2em] text-[#3563E9]">Dudas rápidas</div>
+          <div className="mb-4 inline-block text-xs font-bold uppercase tracking-[0.2em] text-brand-primary">Dudas rápidas</div>
           <h2 className="mb-3 font-display text-3xl font-black tracking-tight text-text-main md:text-[40px]">
             Lo que más preguntan antes de comprar
           </h2>
@@ -46,7 +46,7 @@ export function DudasRapidasSection() {
         <p className="mt-8 text-center">
           <a
             href="https://www.renters.mx/preguntas-frecuentes?tema=contratos"
-            className="font-semibold text-[#3563E9] hover:underline"
+            className="font-semibold text-brand-primary hover:underline"
           >
             Ver todas las preguntas →
           </a>

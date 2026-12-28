@@ -2,153 +2,64 @@
 
 import Link from "next/link";
 import Image from "next/image";
-import { ArrowRight, ShieldCheck, Check, ChevronDown } from "lucide-react";
-import { useState, useRef, useEffect } from "react";
-import { motion, useReducedMotion } from "framer-motion";
+import { useState } from "react";
+import { ArrowRight } from "lucide-react";
 import { Phone } from "@/components/shared/Phone";
-import { AmbientBlobs } from "@/components/shared/BackgroundBlobs";
-import { CountUp } from "@/components/shared/CountUp";
+import { PRECIO } from "@/lib/compra";
 import { STATES } from "@/lib/states";
 
-// Solo estados activos en el dropdown — CDMX/Edomex aún no tienen plantilla,
-// no tiene sentido mostrarlos como opción "Próximamente" aquí.
-const HERO_STATES = Object.entries(STATES)
-  .filter(([, s]) => s.available)
-  .map(([id, s]) => ({ id, label: s.name }));
+// Solo estados con plantilla: los demás se anuncian más abajo como "Próximamente".
+const HERO_STATES = Object.entries(STATES).filter(([, s]) => s.available);
 
 export function HeroSection() {
-  const [isOpen, setIsOpen] = useState(false);
-  const [selectedState, setSelectedState] = useState("");
-  const dropdownRef = useRef<HTMLDivElement>(null);
-  const reducedMotion = useReducedMotion();
-
-  const states = HERO_STATES;
-
-  useEffect(() => {
-    function handleClickOutside(event: MouseEvent) {
-      if (dropdownRef.current && !dropdownRef.current.contains(event.target as Node)) {
-        setIsOpen(false);
-      }
-    }
-    document.addEventListener("mousedown", handleClickOutside);
-    return () => document.removeEventListener("mousedown", handleClickOutside);
-  }, []);
-
-  const ctaHref = selectedState ? `/contrato?estado=${selectedState}` : "/contrato";
-
+  const [state, setState] = useState("");
   return (
-    <section id="resumen" className="relative w-full min-h-[90vh] flex items-center pt-[8.5rem] pb-20 px-6 bg-[radial-gradient(circle_at_top_right,#E0E7FF_0%,#F4F7FB_40%,#FFFFFF_100%)]">
-      <AmbientBlobs reducedMotion={!!reducedMotion} />
-
-      <div className="relative z-10 w-full max-w-7xl mx-auto grid grid-cols-1 lg:grid-cols-[1.1fr_0.9fr] items-center gap-16">
-        {/* Columna izquierda: copy + selector */}
-        <div className="flex flex-col items-start text-left">
-          {/* Badge */}
-          <div className="inline-flex items-center gap-2 px-3 py-1.5 rounded-full border border-[#3563E9]/20 bg-[#EEF2FF] text-xs font-bold text-[#3563E9] uppercase tracking-wide mb-6">
-            <ShieldCheck className="w-4 h-4" /> Contratos por estado
-          </div>
-
-          {/* Headlines */}
-          <h1 className="text-5xl md:text-7xl font-display font-extrabold text-slate-900 tracking-tight leading-[1.05] mb-6 max-w-4xl">
-            Contratos de arrendamiento <br className="hidden md:block" />
-            <span className="text-[#3563E9]">por estado</span> <br className="hidden md:block" />
-            en minutos
+    <section id="resumen" className="w-full border-b border-border-layout bg-white px-6 pb-16 pt-[8.5rem] lg:pb-20">
+      <div className="mx-auto grid w-full max-w-6xl items-center gap-16 lg:grid-cols-[1.2fr_0.8fr]">
+        <div>
+          <h1 className="max-w-[14ch] text-4xl font-extrabold leading-[1.08] tracking-tight text-slate-900 sm:text-5xl lg:text-6xl">
+            Contratos de arrendamiento por estado
           </h1>
-
-          <p className="text-lg md:text-xl text-slate-600 max-w-2xl mb-10 leading-relaxed">
-            Genera tu contrato de renta personalizado según el Código Civil de tu estado. Revísalo antes de pagar y descárgalo en PDF para firmar.
+          <p className="mt-6 max-w-xl text-lg leading-relaxed text-slate-600">
+            Llena los datos, revisa cómo queda y descárgalo en PDF para firmar. Basado en el Código Civil de tu estado.
           </p>
-
-          {/* CTA Form mimicking mockup */}
-          <div className="flex flex-col sm:flex-row gap-4 w-full max-w-2xl relative z-20">
-            {/* Custom Dropdown */}
-            <div className="flex-1 relative" ref={dropdownRef}>
-              <button
-                onClick={() => setIsOpen(!isOpen)}
-                className="w-full h-full min-h-[56px] flex items-center justify-between bg-white rounded-full border border-slate-200 text-slate-900 px-6 outline-none transition-all hover:border-slate-300 shadow-sm"
+          <div className="mt-8 flex max-w-xl flex-col gap-3 sm:flex-row sm:items-end">
+            <div className="flex-1">
+              <label htmlFor="estado-inicio" className="mb-1.5 block text-sm font-semibold">
+                ¿Dónde está la propiedad?
+              </label>
+              {/* Lista nativa: teclado, lector de pantalla y selector del celular sin código propio. */}
+              <select
+                id="estado-inicio"
+                value={state}
+                onChange={(e) => setState(e.target.value)}
+                className="h-14 w-full rounded-lg border border-slate-300 bg-white px-4 text-base focus:border-brand-primary focus:outline-none focus:ring-2 focus:ring-brand-primary/30"
               >
-                <span>{selectedState ? states.find(s => s.id === selectedState)?.label : "Selecciona tu estado"}</span>
-                <ChevronDown className={`w-5 h-5 text-slate-400 transition-transform ${isOpen ? 'rotate-180' : ''}`} />
-              </button>
-
-              {isOpen && (
-                <div className="absolute top-[calc(100%+8px)] left-0 w-full max-h-[min(360px,60vh)] overflow-y-auto bg-white border border-slate-200 rounded-2xl shadow-xl py-2 z-50 animate-in fade-in slide-in-from-top-2 duration-200">
-                  <div className="px-4 pb-2 pt-1 mb-1 border-b border-slate-100 flex items-center gap-2 text-slate-400">
-                     <Check className="w-3.5 h-3.5"/> <span className="text-[11px] font-semibold uppercase tracking-wider">Selecciona tu estado</span>
-                  </div>
-                  <div className="px-2">
-                    {states.map((s) => (
-                      <button
-                        key={s.id}
-                        onClick={() => {
-                          setSelectedState(s.id);
-                          setIsOpen(false);
-                        }}
-                        className={`w-full text-left px-3 py-2.5 rounded-lg transition-colors ${
-                          selectedState === s.id
-                            ? "bg-[#3563E9] text-white font-medium"
-                            : "text-slate-700 hover:bg-slate-50"
-                        }`}
-                      >
-                        {s.label}
-                      </button>
-                    ))}
-                  </div>
-                </div>
-              )}
+                <option value="">Elige tu estado</option>
+                {HERO_STATES.map(([id, s]) => (
+                  <option key={id} value={id}>
+                    {s.name}
+                  </option>
+                ))}
+              </select>
             </div>
-
             <Link
-              href={ctaHref}
-              className="flex items-center justify-center gap-2 px-8 py-4 bg-[#3563E9] text-white text-lg font-semibold rounded-full hover:bg-[#2951CB] transition-all whitespace-nowrap"
+              href={state ? `/contrato?estado=${state}` : "/contrato"}
+              className="inline-flex h-14 items-center justify-center gap-2 whitespace-nowrap rounded-lg bg-brand-primary px-7 text-base font-semibold text-white transition-colors hover:bg-brand-primary-hover"
             >
-              Generar Contrato <ArrowRight className="w-5 h-5" />
+              Generar contrato <ArrowRight className="h-5 w-5" aria-hidden />
             </Link>
           </div>
-
-          {/* Stats */}
-          <div className="mt-16 pt-8 border-t border-slate-200 w-full max-w-3xl flex flex-col md:flex-row items-start md:items-center gap-8 md:gap-16">
-             <div>
-                <p className="text-3xl md:text-4xl font-black text-slate-900">
-                  $<CountUp target={499} />
-                </p>
-                <p className="text-[10px] md:text-xs text-slate-500 uppercase font-bold tracking-[0.15em] mt-1">Precio Único · IVA Incluido</p>
-             </div>
-             <div>
-                <p className="text-3xl md:text-4xl font-black text-slate-900">
-                  <CountUp target={HERO_STATES.length} />
-                </p>
-                <p className="text-[10px] md:text-xs text-slate-500 uppercase font-bold tracking-[0.15em] mt-1">Estados Disponibles</p>
-             </div>
-             <div>
-                <p className="text-3xl md:text-4xl font-black text-slate-900">
-                  &lt; <CountUp target={6} /> <span className="text-xl md:text-2xl font-normal">min</span>
-                </p>
-                <p className="text-[10px] md:text-xs text-slate-500 uppercase font-bold tracking-[0.15em] mt-1">Tiempo Promedio</p>
-             </div>
-          </div>
+          <p className="mt-5 text-slate-600">
+            <strong className="text-slate-900">${PRECIO} MXN por contrato</strong>, IVA incluido. Revisas tus datos antes de pagar.
+          </p>
         </div>
-
-        {/* Columna derecha: mockup real del producto */}
-        <div className="hidden lg:flex justify-center" style={{ perspective: 1200 }}>
-          <motion.div
-            className="w-full max-w-[300px]"
-            style={{ rotateY: -8, rotateX: 3 }}
-            animate={reducedMotion ? undefined : { y: [0, -14, 0] }}
-            transition={reducedMotion ? undefined : { duration: 5, repeat: Infinity, ease: "easeInOut" }}
-          >
+        <div className="hidden justify-center lg:flex">
+          <div className="w-full max-w-[280px]">
             <Phone>
-              <Image
-                src="/images/como-funciona/paso-1.png"
-                alt="Selector de estado en el generador de contrato"
-                width={390}
-                height={844}
-                className="h-full w-full object-cover object-top"
-                sizes="300px"
-                priority
-              />
+              <Image src="/images/como-funciona/paso-3.png" alt="Revisión de un contrato de ejemplo antes de pagar" width={390} height={844} className="h-full w-full object-cover object-top" sizes="280px" priority />
             </Phone>
-          </motion.div>
+          </div>
         </div>
       </div>
     </section>

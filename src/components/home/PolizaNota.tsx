@@ -8,7 +8,7 @@ export function PolizaNota({ className = "" }: { className?: string }) {
       <p className="text-sm leading-relaxed text-text-muted">{COPY.polizaNota}</p>
       <a
         href={COPY.polizaEnlace.href}
-        className="mt-3 inline-flex items-center gap-1.5 text-sm font-semibold text-[#3563E9] hover:underline"
+        className="mt-3 inline-flex items-center gap-1.5 text-sm font-semibold text-brand-primary hover:underline"
       >
         {COPY.polizaEnlace.label} <ArrowRight className="size-4" />
       </a>

@@ -23,7 +23,7 @@ export default function AdminAppleIcon() {
           style={{
             width: 96,
             height: 96,
-            background: '#4D6BFE',
+            background: '#2563EB',
             borderRadius: 24,
             display: 'flex',
             alignItems: 'center',

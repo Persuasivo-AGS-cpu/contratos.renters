@@ -1,48 +1,35 @@
 "use client";
 
-import { useEffect } from "react";
-import { getStateTemplate } from "@/components/generator/templates/getStateTemplate";
-import { useContractStore } from "@/store/useContractStore";
-import type { ContractState } from "@/store/useContractStore";
+import { useEffect, type ReactNode } from "react";
 
 interface Props {
-  contractData: ContractState;
   folio: string;
   // true cuando renderiza Chromium headless en /api/pdf — sin print() automático
   pdfMode?: boolean;
+  children: ReactNode;
 }
 
-export default function ImprimirClient({ contractData, folio, pdfMode = false }: Props) {
-  const { updateContract } = useContractStore();
-  const StateTemplate = getStateTemplate(contractData.state);
-
+// Solo la barra y la impresión. El documento llega ya renderizado del servidor y no pasa por el
+// borrador del navegador: antes, abrir un contrato pagado sobrescribía el que estabas llenando.
+export default function ImprimirClient({ folio, pdfMode = false, children }: Props) {
   useEffect(() => {
-    // Hidratar store con los datos del contrato verificado en servidor
-    Object.entries(contractData).forEach(([key, value]) => {
-      updateContract(key as keyof ContractState, value);
-    });
-    updateContract('status', 'paid');
-
     if (pdfMode) return;
-
-    const timer = setTimeout(() => {
-      window.print();
-    }, 600);
+    const timer = setTimeout(() => window.print(), 600);
     return () => clearTimeout(timer);
-  }, []);
+  }, [pdfMode]);
 
   return (
-    <main id="print-area" className="bg-white min-h-screen p-8 max-w-4xl mx-auto print:p-0 print:m-0">
+    <main id="print-area" data-folio={folio} className="bg-white min-h-screen p-8 max-w-4xl mx-auto print:p-0 print:m-0">
       <div className="mb-4 print:hidden flex items-center justify-between">
-        <span className="text-xs font-mono text-gray-400 uppercase tracking-wider">Folio: {folio}</span>
+        <span className="text-xs font-mono text-gray-600 uppercase tracking-wider">Folio: {folio}</span>
         <button
           onClick={() => window.print()}
-          className="px-4 py-2 bg-blue-600 text-white text-sm font-bold rounded-lg hover:bg-blue-700 transition-colors"
+          className="px-4 min-h-11 bg-brand-primary text-white text-sm font-bold rounded-lg hover:bg-brand-primary-hover transition-colors"
         >
           Descargar / Imprimir PDF
         </button>
       </div>
-      <StateTemplate />
+      {children}
     </main>
   );
 }

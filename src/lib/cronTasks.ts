@@ -18,12 +18,32 @@ export async function runRecoverPending() {
     .gte('created_at', from)
     .lt('created_at', to)
     .not('arrendador_email', 'is', null)
+    .order('created_at', { ascending: true })
     .limit(50);
 
   if (error) throw error;
 
-  let sent = 0;
+  // Quien abandonó un intento y después pagó otro no debe recibir "te falta pagar", y quien
+  // abandonó varios recibe un solo correo (el del intento más reciente).
+  const emails = [...new Set((pendings ?? []).map((p) => p.arrendador_email!))];
+  const paidEmails = new Set<string>();
+  if (emails.length > 0) {
+    const { data: paid, error: paidError } = await supabaseAdmin
+      .from('contratos')
+      .select('arrendador_email')
+      .eq('status', 'paid')
+      .gte('paid_at', from)
+      .in('arrendador_email', emails);
+    if (paidError) throw paidError;
+    paid?.forEach((c) => paidEmails.add(c.arrendador_email!));
+  }
+  const targets = new Map<string, NonNullable<typeof pendings>[number]>();
   for (const p of pendings ?? []) {
+    if (!paidEmails.has(p.arrendador_email!)) targets.set(p.arrendador_email!, p);
+  }
+
+  let sent = 0;
+  for (const p of targets.values()) {
     try {
       await sendRecoveryEmail({
         toEmail: p.arrendador_email!,

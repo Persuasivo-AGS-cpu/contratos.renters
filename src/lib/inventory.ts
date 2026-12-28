@@ -23,3 +23,9 @@ export function inventoryLabel(key: string): string {
   const texto = key.replace(/_/g, ' ').trim();
   return texto.charAt(0).toUpperCase() + texto.slice(1);
 }
+
+// Lo que se ofrece en el generador, con el mismo nombre que saldrá impreso en el Anexo A. Antes
+// la pantalla decía "Abanico / Ventilador" y el contrato "Abanicos de Techo".
+export const INVENTORY_ITEMS = Object.entries(INVENTORY_LABELS)
+  .filter(([id]) => id !== 'camas') // clave antigua, solo para contratos ya vendidos
+  .map(([id, label]) => ({ id, label }));
