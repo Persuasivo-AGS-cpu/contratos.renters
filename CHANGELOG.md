@@ -8,4 +8,4 @@
 **Generador:** campos y revisión rehechos en ambas variantes · borrador que sobrevive a recargar · vista previa en celular · "Hacer otro contrato" para la misma propiedad.
 **Seguridad:** dependencias al día · límite de intentos en el panel · CSP más estricta · la sesión de pago no llega a terceros.
 **Se quitó:** pago en efectivo (no está en el contrato) · datos del fiador que no se imprimían · `/sandbox` · `/gracias` (ahora lleva a `/reenviar-enlace`).
-**Por aplicar:** migración 010.
+**Base de datos:** migración 010 aplicada el 2026-12-28.

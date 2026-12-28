@@ -1,4 +1,4 @@
--- PENDIENTE DE APLICAR. Ejecutar en Supabase (proyecto vjgemxbrlgacjemunbys).
+-- APLICADA en producción el 2026-12-28 (proyecto vjgemxbrlgacjemunbys).
 -- Historial de correcciones: cada vez que el panel edita un contrato pagado se guarda aquí la
 -- versión anterior, para poder demostrar qué se entregó y cuándo cambió.
 -- Aditiva: no toca datos existentes. El código funciona sin ella (solo registra el faltante).
