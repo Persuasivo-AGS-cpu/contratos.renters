@@ -25,10 +25,10 @@ function useUpdate<K extends "property" | "landlord" | "tenant" | "terms" | "gua
 }
 
 const TYPES = [
-  { value: "casa", label: "Casa", icon: <Home className="h-5 w-5 shrink-0" aria-hidden /> },
-  { value: "departamento", label: "Departamento", icon: <Building2 className="h-5 w-5 shrink-0" aria-hidden /> },
-  { value: "local", label: "Local comercial", icon: <Store className="h-5 w-5 shrink-0" aria-hidden /> },
-  { value: "oficina", label: "Oficina", icon: <Briefcase className="h-5 w-5 shrink-0" aria-hidden /> },
+  { value: "casa", label: "Casa", icon: <Home className="hidden h-5 w-5 shrink-0 sm:block" aria-hidden /> },
+  { value: "departamento", label: "Departamento", icon: <Building2 className="hidden h-5 w-5 shrink-0 sm:block" aria-hidden /> },
+  { value: "local", label: "Local comercial", icon: <Store className="hidden h-5 w-5 shrink-0 sm:block" aria-hidden /> },
+  { value: "oficina", label: "Oficina", icon: <Briefcase className="hidden h-5 w-5 shrink-0 sm:block" aria-hidden /> },
 ] as const;
 export const PROPERTY_TYPE_LABELS: Record<string, string> = Object.fromEntries(TYPES.map((t) => [t.value, t.label]));
 

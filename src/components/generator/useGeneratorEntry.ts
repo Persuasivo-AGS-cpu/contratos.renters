@@ -20,12 +20,13 @@ export function useGeneratorEntry() {
     return !!(c.property.address.street || c.landlord.name || c.tenant.name || c.property.type);
   });
 
+  const requested = params.get("estado");
+  const stateFromUrl = !!requested && Object.hasOwn(STATES, requested) && STATES[requested as StateId].available;
   useEffect(() => {
-    const requested = params.get("estado");
-    if (requested && Object.hasOwn(STATES, requested) && STATES[requested as StateId].available) updateContract("state", requested);
+    if (stateFromUrl) updateContract("state", requested);
     // Solo al entrar: elegir otro estado después no debe revertirse.
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
-  return { cancelled: params.get("cancelled") === "1", resumed, dismiss: () => setResumed(false) };
+  return { cancelled: params.get("cancelled") === "1", stateFromUrl, resumed, dismiss: () => setResumed(false) };
 }

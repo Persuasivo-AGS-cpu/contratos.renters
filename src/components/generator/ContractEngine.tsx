@@ -76,6 +76,12 @@ function Wizard() {
     headingRef.current?.focus({ preventScroll: true });
   }, [step]);
 
+  // Quien llega con el estado ya elegido (home, anuncio) no tiene que volver a elegirlo.
+  useEffect(() => {
+    if (entry.stateFromUrl) setStep(Math.max(useContractStore.getState().currentStep, 2));
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
+
   const stepIssues = issues.filter((i) => i.step === step);
   const advance = () => (stepIssues.length > 0 ? showIssues(stepIssues) : nextStep());
   // Desde la revisión: abre el paso y, si hay un dato señalado, lo enfoca.
@@ -125,7 +131,7 @@ function Wizard() {
   const current = STEPS[step - 1] ?? STEPS[0];
 
   return (
-    <div className="mx-auto w-full max-w-7xl lg:grid lg:grid-cols-[minmax(0,1fr)_minmax(0,28rem)] xl:grid-cols-[minmax(0,1fr)_minmax(0,34rem)]">
+    <div className="w-full lg:grid lg:grid-cols-[minmax(0,1fr)_minmax(0,28rem)] xl:grid-cols-[minmax(0,1fr)_minmax(0,34rem)]">
       <main className="px-5 pb-28 pt-6 sm:px-8 lg:pb-16 lg:pt-10">
         <div className="mx-auto max-w-2xl">
           <DraftNotice cancelled={entry.cancelled} resumed={entry.resumed} onDismiss={entry.dismiss} />

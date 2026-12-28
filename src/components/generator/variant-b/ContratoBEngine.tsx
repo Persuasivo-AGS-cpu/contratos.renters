@@ -98,7 +98,7 @@ function OnePage() {
     if (complete) setCheckoutOpen(true);
     else showIssues(issues);
   };
-  const ctaText = complete ? `Pagar $${PRECIO} MXN` : issues.length === 1 ? "Falta 1 dato" : `Faltan ${issues.length} datos`;
+  const ctaText = complete ? `Pagar $${PRECIO} MXN` : "Ir a lo que falta";
   const sectionDone = (step: number) => !issues.some((i) => i.step === step);
   const done = SECTIONS.filter((s) => s.step < 7 && sectionDone(s.step)).length;
   const progress = `${(done / 6) * 100}%`;
@@ -140,7 +140,7 @@ function OnePage() {
   };
 
   return (
-    <div className="mx-auto w-full max-w-7xl lg:grid lg:grid-cols-[minmax(0,1fr)_minmax(0,28rem)] xl:grid-cols-[minmax(0,1fr)_minmax(0,34rem)]">
+    <div className="w-full lg:grid lg:grid-cols-[minmax(0,1fr)_minmax(0,28rem)] xl:grid-cols-[minmax(0,1fr)_minmax(0,34rem)]">
       <main className="px-5 pb-28 pt-8 sm:px-8 lg:pb-16 lg:pt-12">
         <div className="mx-auto max-w-2xl">
           <DraftNotice cancelled={entry.cancelled} resumed={entry.resumed} onDismiss={entry.dismiss} />
