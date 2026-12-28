@@ -145,6 +145,16 @@ test('borrador: sobrevive a recargar y las claves no quedan en localStorage', as
   await page.context().close();
 });
 
+test('estado: elegirlo y pulsar "Siguiente" enseguida avanza un solo paso', async () => {
+  const p = await open('a');
+  await p.goto(`${APP}/contrato`);
+  await p.getByLabel('Nuevo León').check();
+  await siguiente(p);
+  await p.waitForTimeout(600); // más que la espera del avance automático
+  assert.equal(await p.locator('h1').innerText(), 'La propiedad');
+  await p.context().close();
+});
+
 test('errores: "Siguiente" explica qué falta y lleva al primer dato', async () => {
   const page = await open('a', MOVIL);
   await page.goto(`${APP}/contrato?estado=jalisco`);

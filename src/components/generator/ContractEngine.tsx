@@ -82,6 +82,12 @@ function Wizard() {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
+  // Al elegir estado se avanza solo. Si la persona ya pulsó "Siguiente", no se avanza otra vez.
+  const leaveStateStep = () =>
+    setTimeout(() => {
+      if (useContractStore.getState().currentStep === 1) setStep(2);
+    }, 250);
+
   const stepIssues = issues.filter((i) => i.step === step);
   const advance = () => (stepIssues.length > 0 ? showIssues(stepIssues) : nextStep());
   // Desde la revisión: abre el paso y, si hay un dato señalado, lo enfoca.
@@ -99,7 +105,7 @@ function Wizard() {
   const content: Record<number, ReactNode> = {
     1: (
       <>
-        <StateField hideLegend onSelect={() => setTimeout(nextStep, 250)} />
+        <StateField hideLegend onSelect={leaveStateStep} />
         {state && <LeadCapture />}
       </>
     ),
